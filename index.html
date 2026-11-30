@@ -98,7 +98,6 @@
     <div class="card" id="regForm">
       <label>الاسم<input id="regName" maxlength="60" placeholder="اكتب اسمك"></label>
       <label>رقم الموبايل<input id="regPhone" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx" style="direction:ltr; text-align:right"></label>
-      <label>تاريخ ميلادك (اختياري — عشان نهنّيك بيه)<input id="regBirth" type="date"></label>
       <button class="btn" id="regBtn">سجّل وخد نقاط الترحيب</button>
       <p class="msg" id="regMsg"></p>
     </div>
@@ -212,11 +211,10 @@ $('regBtn').onclick = async () => {
     const snap = await ref.get();
     if (snap.exists()){ msg.classList.add('err'); msg.textContent='الرقم ده مسجل قبل كده — ادخل من "عندي حساب"'; $('regBtn').disabled=false; return; }
     const bonus = settings.welcomeBonus || 0;
-    const birth = $('regBirth').value || null;
     const all = (await rdb.ref(ROOT+'/customers').get()).val() || {};
     const clash = Object.entries(all).some(([k,c]) => k !== key && (c.name||'').trim() === name);
     const wgEgp = settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp;
-    const rec = {name, phone:key, points: bonus, birth, createdAt: Date.now()};
+    const rec = {name, phone:key, points: bonus, createdAt: Date.now()};
     if (clash) rec.flag = 'نفس الاسم مسجل برقم تاني';
     if (wgEgp > 0) rec.welcomeGift = {egp: wgEgp, used: false};
     await ref.set(rec);
