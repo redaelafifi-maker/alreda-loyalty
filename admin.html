@@ -88,6 +88,7 @@
       <label>النقاط<input id="txPoints" inputmode="numeric" type="number" placeholder="بتحسب تلقائي من المبلغ"></label>
       <button class="btn" id="addTxBtn">إضافة النقاط</button>
       <p class="msg" id="txMsg"></p>
+      <p class="hint">النقاط بتتضاف من هنا بس بعد دخول المدير، وكل إضافة بتتسجل عند العميل بالوقت والمبلغ واسم حساب المدير — مفيش حد يقدر يضيف نقاط لنفسه.</p>
     </div>
 
     <div class="card">
@@ -208,8 +209,9 @@ $('addTxBtn').onclick = async () => {
   const points = parseInt($('txPoints').value)||0;
   if (points === 0){ msg.classList.add('err'); msg.textContent='اكتب النقاط أو المبلغ'; return; }
   const type = $('txType').value;
-  await rdb.ref(ROOT+'/customers/'+key+'/points').transaction(cur => (cur||0) + points);
-  await rdb.ref(ROOT+'/txs').push({phone:key, name:cust.name, label:type, amount: amount||null, points, ts: Date.now()});
+  const ps = await rdb.ref(ROOT+'/customers/'+key+'/points').get();
+  await rdb.ref(ROOT+'/customers/'+key+'/points').set((ps.val()||0) + points);
+  await rdb.ref(ROOT+'/txs').push({phone:key, name:cust.name, label:type, amount: amount||null, points, ts: Date.now(), by: (auth.currentUser && auth.currentUser.email) || 'admin'});
   msg.classList.add('ok'); msg.textContent=`اتضافت ${points} نقطة لـ ${cust.name}`;
   $('txAmount').value=''; $('txPoints').value=''; $('txWho').textContent='';
 };
@@ -231,7 +233,8 @@ function renderRedeems(all){
       ok.onclick = () => rdb.ref(ROOT+'/redeems/'+r.id).update({status:'delivered', doneAt: Date.now()});
       const no = document.createElement('button'); no.className='btn small danger'; no.textContent='رفض';
       no.onclick = async () => {
-        await rdb.ref(ROOT+'/customers/'+r.phone+'/points').transaction(cur => (cur||0) + r.cost);
+        const ps = await rdb.ref(ROOT+'/customers/'+r.phone+'/points').get();
+        await rdb.ref(ROOT+'/customers/'+r.phone+'/points').set((ps.val()||0) + r.cost);
         await rdb.ref(ROOT+'/redeems/'+r.id).update({status:'declined', doneAt: Date.now()});
       };
       acts.append(ok, no);
