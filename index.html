@@ -57,6 +57,22 @@
   .note{color:var(--mut); font-size:12.5px; text-align:center; margin-top:24px; line-height:1.9}
   .cheer{margin-top:14px; border-radius:14px; padding:14px 16px; background:#2a2113; border:1px solid var(--gold); color:var(--gold); font-weight:800; font-size:14.5px; text-align:center; line-height:1.8}
   footer{text-align:center; color:var(--mut); font-size:12px; padding:26px 0 10px}
+  /* ستايل برتقالي */
+  body.t-orange{ --gold:#ff7a1a; --gold2:#e5630a; }
+  body.t-orange .memberCard{background:linear-gradient(135deg,#ff9a3d,#e5530a); color:#221000}
+  body.t-orange .cheer{background:#33200e; border-color:#ff7a1a; color:#ff9440}
+  /* ستايل أبيض نضيف */
+  body.t-light{ --bg:#f4f6fa; --card:#ffffff; --card2:#eef1f6; --line:#dde3ec; --txt:#1b2430; --mut:#5b6a7d; --gold:#1c6dd9; --gold2:#155bb3; }
+  body.t-light header{background:#ffffff; border-bottom-color:#1c6dd9}
+  body.t-light header h1{color:#1c6dd9}
+  body.t-light .memberCard{background:linear-gradient(135deg,#3b8beb,#1c5fc9); color:#fff}
+  body.t-light .memberCard .shop{opacity:.9}
+  body.t-light .btn{color:#fff}
+  body.t-light .btn.ghost{color:var(--mut)}
+  body.t-light .tabs button.on{color:#fff}
+  body.t-light .gift button{color:#fff}
+  body.t-light .gift button:disabled{color:var(--mut)}
+  body.t-light .cheer{background:#e8f0fd; border-color:#1c6dd9; color:#155bb3}
 </style>
 </head>
 <body>
@@ -128,6 +144,9 @@ const rdb = firebase.database();
 const ROOT = 'alreda_loyalty';
 
 const $ = id => document.getElementById(id);
+const theme = new URLSearchParams(location.search).get('theme');
+if (theme === 'orange') document.body.classList.add('t-orange');
+else if (theme === 'light') document.body.classList.add('t-light');
 const normPhone = p => {
   let d = (p||'').replace(/\D/g,'');
   if (d.startsWith('0020')) d = d.slice(2);
