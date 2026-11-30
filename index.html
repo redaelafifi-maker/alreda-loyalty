@@ -56,6 +56,8 @@
   .empty{color:var(--mut); text-align:center; padding:22px 0; font-size:14px}
   .note{color:var(--mut); font-size:12.5px; text-align:center; margin-top:24px; line-height:1.9}
   .cheer{margin-top:14px; border-radius:14px; padding:14px 16px; background:#2a2113; border:1px solid var(--gold); color:var(--gold); font-weight:800; font-size:14.5px; text-align:center; line-height:1.8}
+  .voucher{margin-top:14px; border-radius:14px; padding:14px 16px; background:#0f3524; border:1px solid var(--green); color:var(--green); font-weight:800; font-size:14.5px; text-align:center; line-height:1.8}
+  .voucher.used{background:var(--card); border-color:var(--line); color:var(--mut)}
   footer{text-align:center; color:var(--mut); font-size:12px; padding:26px 0 10px}
   /* ستايل برتقالي */
   body.t-orange{ --gold:#ff7a1a; --gold2:#e5630a; }
@@ -111,6 +113,7 @@
       <div class="pts"><span id="mPoints">0</span> <small>نقطة</small></div>
     </div>
     <div class="cheer" id="cheerBanner" hidden></div>
+    <div class="voucher" id="welcomeVoucher" hidden></div>
     <button class="btn ghost" id="logoutBtn">خروج / حساب تاني</button>
 
     <h2 class="sec">الهدايا المتاحة</h2>
@@ -155,7 +158,7 @@ const normPhone = p => {
   return d;
 };
 const fmtDate = ts => new Date(ts).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-let settings = {welcomeBonus:20, egpPerPoint:10};
+let settings = {welcomeBonus:20, egpPerPoint:10, welcomeGiftEgp:5};
 let me = null;
 let justJoined = false, cheerShown = false;
 function cheer(text){ if (cheerShown) return; cheerShown = true; const b=$('cheerBanner'); b.textContent = text; b.hidden = false; }
@@ -173,6 +176,13 @@ function showMember(phoneKey, data){
   $('mName').textContent = data.name;
   $('mPhone').textContent = '+' + phoneKey;
   $('mPoints').textContent = data.points || 0;
+  const wg = data.welcomeGift;
+  const v = $('welcomeVoucher');
+  if (wg && wg.egp > 0){
+    v.hidden = false;
+    if (wg.used){ v.classList.add('used'); v.textContent = 'هدية الترحيب (خصم ' + wg.egp + ' جنيه على تحويلة) — اتخصمت'; }
+    else { v.classList.remove('used'); v.textContent = 'هديتك من المحل: خصم ' + wg.egp + ' جنيه على أول تحويلة — ورّي الكارت ده للحاج رضا عشان يخصمهالك'; }
+  } else v.hidden = true;
   if (justJoined){
     cheer('مبروك يا ' + data.name + '! اتسجلت في برنامج هدايا الرضا' + (settings.welcomeBonus ? ' وخدت ' + settings.welcomeBonus + ' نقطة هدية' : ''));
   } else if (data.birth){
@@ -197,12 +207,18 @@ $('regBtn').onclick = async () => {
     if (snap.exists()){ msg.classList.add('err'); msg.textContent='الرقم ده مسجل قبل كده — ادخل من "عندي حساب"'; $('regBtn').disabled=false; return; }
     const bonus = settings.welcomeBonus || 0;
     const birth = $('regBirth').value || null;
-    await ref.set({name, phone:key, points: bonus, birth, createdAt: Date.now()});
+    const all = (await rdb.ref(ROOT+'/customers').get()).val() || {};
+    const clash = Object.entries(all).some(([k,c]) => k !== key && (c.name||'').trim() === name);
+    const wgEgp = settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp;
+    const rec = {name, phone:key, points: bonus, birth, createdAt: Date.now()};
+    if (clash) rec.flag = 'نفس الاسم مسجل برقم تاني';
+    if (wgEgp > 0) rec.welcomeGift = {egp: wgEgp, used: false};
+    await ref.set(rec);
     if (bonus > 0){
       await rdb.ref(ROOT+'/txs').push({phone:key, name, label:'هدية التسجيل', points: bonus, ts: Date.now()});
     }
     justJoined = true;
-    showMember(key, {name, phone:key, points: bonus, birth});
+    showMember(key, rec);
   }catch(e){ msg.classList.add('err'); msg.textContent='حصلت مشكلة، جرب تاني'; $('regBtn').disabled=false; }
 };
 
