@@ -21,8 +21,8 @@
   h2{font-size:16px; font-weight:900; margin-bottom:6px; display:flex; align-items:center; gap:8px}
   h2::before{content:""; width:5px; height:17px; border-radius:3px; background:var(--gold)}
   label{display:block; margin-top:12px; font-size:13px; color:var(--mut); font-weight:600}
-  input,select{width:100%; margin-top:5px; padding:11px 12px; border-radius:11px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-family:inherit; font-size:15px}
-  input:focus,select:focus{outline:none; border-color:var(--gold)}
+  input,select,textarea{width:100%; margin-top:5px; padding:11px 12px; border-radius:11px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-family:inherit; font-size:15px}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--gold)}
   .btn{width:100%; margin-top:14px; padding:13px; border:none; border-radius:11px; background:var(--gold); color:#111; font-family:inherit; font-size:15px; font-weight:900; cursor:pointer}
   .btn.small{width:auto; padding:8px 16px; font-size:13px; margin-top:0}
   .btn.danger{background:var(--red); color:#fff}
@@ -109,6 +109,11 @@
 
     <div class="card">
       <h2>العملاء</h2>
+      <button class="btn ghost" id="csvBtn" style="margin-top:4px">تنزيل بيانات العملاء (Excel / CSV)</button>
+      <label style="margin-top:14px">رسالة المناسبات — بتفتح واتساب عندك وانت اللي بتدوس إرسال لكل عميل
+        <textarea id="waTemplate" rows="2">كل سنة وانت طيب يا {الاسم}! محل الرضا بيتمنالك كل خير</textarea>
+      </label>
+      <p class="hint">{الاسم} بتتبدل باسم العميل تلقائي. غيّر نص الرسالة حسب المناسبة (عيد ميلاد، رمضان، عرض...) قبل ما تدوس زرار واتساب جنب كل عميل.</p>
       <label>بحث<input id="custSearch" placeholder="اسم أو رقم"></label>
       <div id="custList" style="margin-top:8px"><p class="empty">جاري التحميل...</p></div>
     </div>
@@ -119,6 +124,7 @@
         <label>نقاط الترحيب عند التسجيل<input id="setWelcome" type="number" min="0"></label>
         <label>كل كام جنيه = نقطة<input id="setEgp" type="number" min="1"></label>
       </div>
+      <label>هدية الترحيب: خصم كام جنيه على أول تحويلة (0 = من غير هدية)<input id="setGiftEgp" type="number" min="0"></label>
       <button class="btn" id="saveSetBtn">حفظ الإعدادات</button>
       <p class="msg" id="setMsg"></p>
     </div>
@@ -151,7 +157,7 @@ const normPhone = p => {
   return d;
 };
 const fmtDate = ts => new Date(ts).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-let customers = {}, settings = {welcomeBonus:20, egpPerPoint:10};
+let customers = {}, settings = {welcomeBonus:20, egpPerPoint:10, welcomeGiftEgp:5};
 
 // Auth
 $('loginBtn').onclick = () => {
@@ -172,6 +178,7 @@ function start(){
     const v = s.val(); if (v) settings = Object.assign(settings, v);
     $('setWelcome').value = settings.welcomeBonus;
     $('setEgp').value = settings.egpPerPoint;
+    $('setGiftEgp').value = settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp;
   });
   rdb.ref(ROOT+'/customers').on('value', s => {
     customers = s.val() || {};
@@ -281,9 +288,33 @@ function renderCustomers(){
   if (!list.length){ box.innerHTML='<p class="empty">مفيش عملاء مطابقين</p>'; return; }
   list.slice(0,60).forEach(c => {
     const div = document.createElement('div'); div.className='row';
-    div.innerHTML = `<div><div class="r-main"></div><div class="r-sub">+${c.phone}</div></div><div style="color:var(--gold); font-weight:900; white-space:nowrap">${c.points||0} نقطة</div>`;
-    div.querySelector('.r-main').textContent = c.name;
+    const sub = '+' + c.phone + (c.birth ? ' · ميلاده ' + c.birth : '');
+    div.innerHTML = `<div><div class="r-main"></div><div class="r-sub">${sub}</div></div><div style="color:var(--gold); font-weight:900; white-space:nowrap">${c.points||0} نقطة</div>`;
+    const main = div.querySelector('.r-main');
+    main.textContent = c.name + ' ';
+    if (c.flag) main.insertAdjacentHTML('beforeend', '<span class="pill no">' + c.flag + '</span> ');
+    if (c.welcomeGift && c.welcomeGift.egp > 0){
+      main.insertAdjacentHTML('beforeend', c.welcomeGift.used
+        ? '<span class="pill done">هدية الترحيب اتخصمت</span>'
+        : '<span class="pill wait">هدية ' + c.welcomeGift.egp + 'ج متاحة</span>');
+    }
     const acts = document.createElement('div'); acts.className='acts';
+    const wa = document.createElement('button'); wa.className='btn small okb'; wa.textContent='واتساب';
+    wa.onclick = () => {
+      const tpl = $('waTemplate').value || '';
+      const text = tpl.split('{الاسم}').join(c.name || '');
+      window.open('https://wa.me/' + c.phone + '?text=' + encodeURIComponent(text), '_blank');
+    };
+    acts.appendChild(wa);
+    if (c.welcomeGift && c.welcomeGift.egp > 0 && !c.welcomeGift.used){
+      const wg = document.createElement('button'); wg.className='btn small'; wg.textContent='خصم الهدية';
+      wg.onclick = async () => {
+        wg.disabled = true;
+        await rdb.ref(ROOT+'/customers/'+c.key+'/welcomeGift').update({used:true, usedAt: Date.now()});
+        await rdb.ref(ROOT+'/txs').push({phone:c.key, name:c.name, label:'هدية الترحيب — خصم ' + c.welcomeGift.egp + ' جنيه على تحويلة', points:0, ts: Date.now(), by:(auth.currentUser && auth.currentUser.email) || 'admin'});
+      };
+      acts.appendChild(wg);
+    }
     const del = document.createElement('button'); del.className='btn small danger'; del.textContent='مسح';
     del.onclick = () => { if (confirm(`تمسح العميل "${c.name}" ونقاطه؟`)) rdb.ref(ROOT+'/customers/'+c.key).remove(); };
     acts.appendChild(del);
@@ -291,13 +322,29 @@ function renderCustomers(){
     box.appendChild(div);
   });
 }
+
+// CSV export
+$('csvBtn').onclick = () => {
+  const rows = [['الاسم','الموبايل','تاريخ الميلاد','النقاط','هدية الترحيب','تاريخ التسجيل']];
+  Object.values(customers).forEach(c => rows.push([
+    c.name || '', c.phone || '', c.birth || '', c.points || 0,
+    c.welcomeGift && c.welcomeGift.egp > 0 ? (c.welcomeGift.used ? 'اتخصمت' : 'متاحة') : '—',
+    c.createdAt ? new Date(c.createdAt).toLocaleDateString('en-GB') : ''
+  ]));
+  const csv = '\uFEFF' + rows.map(r => r.map(x => '"' + String(x).replaceAll('"','""') + '"').join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
+  a.download = 'alreda-customers.csv';
+  a.click();
+};
 $('custSearch').oninput = renderCustomers;
 
 // Settings
 $('saveSetBtn').onclick = async () => {
   const welcomeBonus = parseInt($('setWelcome').value)||0;
   const egpPerPoint = Math.max(1, parseInt($('setEgp').value)||10);
-  await rdb.ref(ROOT+'/settings').set({welcomeBonus, egpPerPoint});
+  const welcomeGiftEgp = Math.max(0, parseInt($('setGiftEgp').value)||0);
+  await rdb.ref(ROOT+'/settings').set({welcomeBonus, egpPerPoint, welcomeGiftEgp});
   const msg = $('setMsg'); msg.className='msg ok'; msg.textContent='الإعدادات اتحفظت';
 };
 </script>
