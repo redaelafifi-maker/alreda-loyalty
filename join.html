@@ -44,6 +44,7 @@
   <div class="card" id="formCard">
     <label>الاسم<input id="name" maxlength="60" placeholder="اكتب اسمك"></label>
     <label>رقم الموبايل<input id="phone" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx" style="direction:ltr; text-align:right"></label>
+    <label>تاريخ ميلادك (اختياري — المحل يهنّيك بيه)<input id="birth" type="date"></label>
     <button class="btn" id="goBtn">سجّل وابعت بياناتك واتساب</button>
     <p class="msg" id="msg"></p>
   </div>
@@ -89,7 +90,7 @@ const normPhone = p => {
   if (!d.startsWith('20')) d = '20' + d;
   return d;
 };
-let settings = {welcomeBonus:20};
+let settings = {welcomeBonus:20, welcomeGiftEgp:5};
 rdb.ref(ROOT+'/settings').on('value', s => { const v=s.val(); if(v) settings = Object.assign(settings, v); });
 
 $('goBtn').onclick = async () => {
@@ -107,7 +108,14 @@ $('goBtn').onclick = async () => {
       already = true;
     } else {
       const bonus = settings.welcomeBonus || 0;
-      await ref.set({name, phone:key, points: bonus, createdAt: Date.now(), source:'qr'});
+      const birth = $('birth').value || null;
+      const all = (await rdb.ref(ROOT+'/customers').get()).val() || {};
+      const clash = Object.entries(all).some(([k,c]) => k !== key && (c.name||'').trim() === name);
+      const wgEgp = settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp;
+      const rec = {name, phone:key, points: bonus, birth, createdAt: Date.now(), source:'qr'};
+      if (clash) rec.flag = 'نفس الاسم مسجل برقم تاني';
+      if (wgEgp > 0) rec.welcomeGift = {egp: wgEgp, used: false};
+      await ref.set(rec);
       if (bonus > 0){
         await rdb.ref(ROOT+'/txs').push({phone:key, name, label:'هدية التسجيل', points: bonus, ts: Date.now()});
       }
@@ -121,7 +129,7 @@ $('goBtn').onclick = async () => {
   $('doneTitle').textContent = already ? 'رقمك مسجل عندنا قبل كده!' : 'مبروك يا ' + name + '!';
   $('doneText').textContent = already
     ? 'حسابك موجود. ابعت بياناتك واتساب لو عايز تتواصل مع المحل، أو افتح كارت نقاطك من اللينك تحت.'
-    : 'حسابك اتعمل' + (settings.welcomeBonus ? ' وخدت ' + settings.welcomeBonus + ' نقطة هدية' : '') + '. لو واتساب مافتحش لوحده، دوس الزرار تحت عشان تبعت بياناتك للمحل.';
+    : 'حسابك اتعمل' + (settings.welcomeBonus ? ' وخدت ' + settings.welcomeBonus + ' نقطة هدية' : '') + ((settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp) > 0 ? '، ومعاك هدية خصم ' + (settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp) + ' جنيه على أول تحويلة' : '') + '. لو واتساب مافتحش لوحده، دوس الزرار تحت عشان تبعت بياناتك للمحل.';
   window.open(wa, '_blank');
 };
 </script>
