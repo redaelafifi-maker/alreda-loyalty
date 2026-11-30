@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجّل في هدايا الرضا | محل الرضا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c2330; --line:#2a3342;
+    --gold:#f0b429; --gold2:#d9980b; --txt:#f2f5f9; --mut:#93a1b3; --green:#2fbf71; --red:#e5534b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{font-family:'Cairo',sans-serif; background:var(--bg); color:var(--txt); min-height:100vh}
+  .wrap{max-width:480px; margin:0 auto; padding:0 16px 60px}
+  header{background:linear-gradient(135deg,#1a2230,#11161f); border-bottom:2px solid var(--gold); padding:22px 16px; text-align:center}
+  header h1{font-size:26px; font-weight:900; color:var(--gold)}
+  header p{color:var(--mut); font-size:14px; margin-top:4px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin-top:18px}
+  label{display:block; margin-top:14px; font-size:14px; color:var(--mut); font-weight:600}
+  input{width:100%; margin-top:6px; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-family:inherit; font-size:16px}
+  input:focus{outline:none; border-color:var(--gold)}
+  .btn{width:100%; margin-top:16px; padding:14px; border:none; border-radius:12px; background:var(--gold); color:#111; font-family:inherit; font-size:16px; font-weight:900; cursor:pointer}
+  .btn.wa{background:var(--green); color:#fff}
+  .msg{margin-top:12px; font-size:14px; min-height:20px; text-align:center}
+  .msg.err{color:var(--red)} .msg.ok{color:var(--green)}
+  .steps{margin-top:18px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px}
+  .steps li{margin:8px 0; font-size:14px; line-height:1.8; list-style:none; display:flex; gap:10px}
+  .steps li b{color:var(--gold); flex:none}
+  .done{text-align:center; padding:30px 10px}
+  .done .big{font-size:44px}
+  .done h2{color:var(--gold); margin:10px 0 6px; font-size:20px}
+  .done p{color:var(--mut); font-size:14px; line-height:1.9}
+  footer{text-align:center; color:var(--mut); font-size:12px; padding:26px 0 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>محل الرضا</h1>
+  <p>سجّل في برنامج هدايا الرضا واجمع نقاط على كل معاملة</p>
+</header>
+<div class="wrap">
+  <div class="card" id="formCard">
+    <label>الاسم<input id="name" maxlength="60" placeholder="اكتب اسمك"></label>
+    <label>رقم الموبايل<input id="phone" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx" style="direction:ltr; text-align:right"></label>
+    <button class="btn" id="goBtn">سجّل وابعت بياناتك واتساب</button>
+    <p class="msg" id="msg"></p>
+  </div>
+
+  <ol class="steps" id="stepsCard">
+    <li><b>1</b> اكتب اسمك ورقمك ودوس الزرار</li>
+    <li><b>2</b> هيفتحلك واتساب برسالة جاهزة فيها اسمك ورقمك — دوس إرسال بس</li>
+    <li><b>3</b> الحاج رضا يشوف رسالتك ويفعّل حسابك، وتبدأ تجمع نقاط على كل معاملة</li>
+  </ol>
+
+  <div class="card done" id="doneCard" hidden>
+    <div class="big">🎉</div>
+    <h2 id="doneTitle">تمام!</h2>
+    <p id="doneText">حسابك اتعمل. لو واتساب مافتحش لوحده، دوس الزرار تحت عشان تبعت بياناتك للمحل.</p>
+    <a id="waLink" href="#" style="text-decoration:none"><button class="btn wa">فتح واتساب وإرسال البيانات</button></a>
+    <p style="margin-top:14px">بعدها افتح كارت نقاطك من هنا:</p>
+    <a href="index.html" style="color:var(--gold); font-weight:700">برنامج هدايا الرضا — كارت النقاط</a>
+  </div>
+</div>
+<footer>محل الرضا لخدمات الدفع الإلكتروني والموبايلات</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA5zzaCX2YFpOQUXScaiK77R5vEvz45fHQ",
+  authDomain: "elreda-store.firebaseapp.com",
+  databaseURL: "https://elreda-store-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "elreda-store",
+  storageBucket: "elreda-store.firebasestorage.app",
+  messagingSenderId: "272456006887",
+  appId: "1:272456006887:web:51c0a79581b85546c1f642"
+};
+firebase.initializeApp(firebaseConfig);
+const rdb = firebase.database();
+const ROOT = 'alreda_loyalty';
+const SHOP_WA = '201507200150';
+const $ = id => document.getElementById(id);
+const normPhone = p => {
+  let d = (p||'').replace(/\D/g,'');
+  if (d.startsWith('0020')) d = d.slice(2);
+  if (d.startsWith('0')) d = '2' + d;
+  if (!d.startsWith('20')) d = '20' + d;
+  return d;
+};
+let settings = {welcomeBonus:20};
+rdb.ref(ROOT+'/settings').on('value', s => { const v=s.val(); if(v) settings = Object.assign(settings, v); });
+
+$('goBtn').onclick = async () => {
+  const name = $('name').value.trim();
+  const key = normPhone($('phone').value);
+  const msg = $('msg'); msg.className='msg'; msg.textContent='';
+  if (name.length < 2){ msg.classList.add('err'); msg.textContent='اكتب اسمك الأول'; return; }
+  if (!/^20(10|11|12|15)\d{8}$/.test(key)){ msg.classList.add('err'); msg.textContent='رقم الموبايل مش مظبوط'; return; }
+  $('goBtn').disabled = true;
+  let already = false;
+  try{
+    const ref = rdb.ref(ROOT+'/customers/'+key);
+    const snap = await ref.get();
+    if (snap.exists()){
+      already = true;
+    } else {
+      const bonus = settings.welcomeBonus || 0;
+      await ref.set({name, phone:key, points: bonus, createdAt: Date.now(), source:'qr'});
+      if (bonus > 0){
+        await rdb.ref(ROOT+'/txs').push({phone:key, name, label:'هدية التسجيل', points: bonus, ts: Date.now()});
+      }
+    }
+  }catch(e){ /* نكمل للواتساب على أي حال */ }
+  const text = `أنا ${name}، رقم موبايلي ${$('phone').value.trim()}، وعايز أسجل في برنامج هدايا الرضا.`;
+  const wa = `https://wa.me/${SHOP_WA}?text=${encodeURIComponent(text)}`;
+  $('waLink').href = wa;
+  $('formCard').hidden = true; $('stepsCard').hidden = true;
+  $('doneCard').hidden = false;
+  $('doneTitle').textContent = already ? 'رقمك مسجل عندنا قبل كده!' : 'مبروك يا ' + name + '!';
+  $('doneText').textContent = already
+    ? 'حسابك موجود. ابعت بياناتك واتساب لو عايز تتواصل مع المحل، أو افتح كارت نقاطك من اللينك تحت.'
+    : 'حسابك اتعمل' + (settings.welcomeBonus ? ' وخدت ' + settings.welcomeBonus + ' نقطة هدية' : '') + '. لو واتساب مافتحش لوحده، دوس الزرار تحت عشان تبعت بياناتك للمحل.';
+  window.open(wa, '_blank');
+};
+</script>
+</body>
+</html>
