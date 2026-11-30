@@ -44,7 +44,6 @@
   <div class="card" id="formCard">
     <label>الاسم<input id="name" maxlength="60" placeholder="اكتب اسمك"></label>
     <label>رقم الموبايل<input id="phone" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx" style="direction:ltr; text-align:right"></label>
-    <label>تاريخ ميلادك (اختياري — المحل يهنّيك بيه)<input id="birth" type="date"></label>
     <button class="btn" id="goBtn">سجّل وابعت بياناتك واتساب</button>
     <p class="msg" id="msg"></p>
   </div>
@@ -109,11 +108,10 @@ $('goBtn').onclick = async () => {
       already = true;
     } else {
       const bonus = settings.welcomeBonus || 0;
-      const birth = $('birth').value || null;
       const all = (await rdb.ref(ROOT+'/customers').get()).val() || {};
       const clash = Object.entries(all).some(([k,c]) => k !== key && (c.name||'').trim() === name);
       const wgEgp = settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp;
-      const rec = {name, phone:key, points: bonus, birth, createdAt: Date.now(), source:'qr'};
+      const rec = {name, phone:key, points: bonus, createdAt: Date.now(), source:'qr'};
       if (clash) rec.flag = 'نفس الاسم مسجل برقم تاني';
       if (wgEgp > 0) rec.welcomeGift = {egp: wgEgp, used: false};
       await ref.set(rec);
