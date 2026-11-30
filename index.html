@@ -84,6 +84,11 @@
 </header>
 <div class="wrap">
 
+  <div class="card" id="pausedView" hidden style="text-align:center; margin-top:40px">
+    <h2 style="justify-content:center">برنامج هدايا الرضا واقف مؤقتا</h2>
+    <p style="color:var(--mut); font-size:15px; line-height:2; margin-top:10px">نقاطك وبياناتك محفوظة، مفيش حاجة ضاعت — بنراجع النظام وهيرجع قريب إن شاء الله.<br>للاستفسار اسأل في المحل.</p>
+  </div>
+
   <!-- تسجيل / دخول -->
   <div id="authView">
     <div class="tabs">
@@ -158,6 +163,7 @@ const normPhone = p => {
   return d;
 };
 const fmtDate = ts => new Date(ts).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+function boot(){
 let settings = {welcomeBonus:20, egpPerPoint:10, welcomeGiftEgp:5};
 let me = null;
 let justJoined = false, cheerShown = false;
@@ -314,6 +320,23 @@ function loadMyTx(){
     rdb.ref(ROOT+'/customers/'+saved).get().then(s => { if (s.exists()) showMember(saved, s.val()); });
   }
 })();
+}
+
+rdb.ref(ROOT+'/settings/paused').get().then(s => {
+  if (s.val() === true){
+    $('pausedView').hidden = false;
+    $('authView').hidden = true;
+    $('memberView').hidden = true;
+    const n = document.querySelector('.note'); if (n) n.hidden = true;
+    return;
+  }
+  boot();
+}).catch(() => {
+  $('pausedView').hidden = false;
+  $('authView').hidden = true;
+  $('memberView').hidden = true;
+  const n = document.querySelector('.note'); if (n) n.hidden = true;
+});
 </script>
 </body>
 </html>
