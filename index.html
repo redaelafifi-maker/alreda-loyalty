@@ -198,7 +198,18 @@ function loadGifts(){
       const btn = document.createElement('button');
       btn.textContent = can ? 'اطلب الهدية' : 'نقاطك مش كفاية';
       btn.disabled = !can;
-      btn.onclick = () => requestGift(id, g);
+      let armed = false, timer = null;
+      btn.onclick = () => {
+        if (!armed){
+          armed = true;
+          const old = btn.textContent;
+          btn.textContent = 'متأكد؟ اضغط تاني للتأكيد';
+          timer = setTimeout(() => { armed = false; btn.textContent = old; }, 4000);
+          return;
+        }
+        clearTimeout(timer); armed = false; btn.disabled = true; btn.textContent = 'جاري الطلب...';
+        requestGift(id, g);
+      };
       div.appendChild(btn);
       box.appendChild(div);
     });
@@ -206,14 +217,13 @@ function loadGifts(){
   });
 }
 async function requestGift(id, g){
-  if (!confirm(`تطلب "${g.name}" مقابل ${g.cost} نقطة؟`)) return;
   const ptsRef = rdb.ref(ROOT+'/customers/'+me.key+'/points');
   const res = await ptsRef.transaction(cur => {
     cur = cur || 0;
     if (cur < g.cost) return; // abort
     return cur - g.cost;
   });
-  if (!res.committed){ alert('نقاطك مش كفاية'); return; }
+  if (!res.committed){ return; }
   me.points = (me.points||0) - g.cost; $('mPoints').textContent = me.points;
   await rdb.ref(ROOT+'/redeems').push({phone: me.key, name: me.name, giftId: id, giftName: g.name, cost: g.cost, ts: Date.now(), status:'pending'});
 }
