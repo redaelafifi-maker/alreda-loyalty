@@ -218,13 +218,11 @@ function loadGifts(){
 }
 async function requestGift(id, g){
   const ptsRef = rdb.ref(ROOT+'/customers/'+me.key+'/points');
-  const res = await ptsRef.transaction(cur => {
-    cur = cur || 0;
-    if (cur < g.cost) return; // abort
-    return cur - g.cost;
-  });
-  if (!res.committed){ return; }
-  me.points = (me.points||0) - g.cost; $('mPoints').textContent = me.points;
+  const snap = await ptsRef.get();
+  const cur = snap.val() || 0;
+  if (cur < g.cost){ loadGifts(); return; }
+  await ptsRef.set(cur - g.cost);
+  me.points = cur - g.cost; $('mPoints').textContent = me.points;
   await rdb.ref(ROOT+'/redeems').push({phone: me.key, name: me.name, giftId: id, giftName: g.name, cost: g.cost, ts: Date.now(), status:'pending'});
 }
 
