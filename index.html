@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>هدايا الرضا | محل الرضا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d1117; --card:#161b22; --card2:#1c2330; --line:#2a3342;
+    --gold:#f0b429; --gold2:#d9980b; --txt:#f2f5f9; --mut:#93a1b3; --green:#2fbf71; --red:#e5534b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{font-family:'Cairo',sans-serif; background:var(--bg); color:var(--txt); min-height:100vh}
+  .wrap{max-width:520px; margin:0 auto; padding:0 16px 60px}
+  header{background:linear-gradient(135deg,#1a2230,#11161f); border-bottom:2px solid var(--gold); padding:22px 16px; text-align:center}
+  header h1{font-size:26px; font-weight:900; color:var(--gold)}
+  header p{color:var(--mut); font-size:14px; margin-top:4px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px; margin-top:18px}
+  .tabs{display:flex; gap:8px; margin-top:18px}
+  .tabs button{flex:1; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--mut); font-family:inherit; font-size:15px; font-weight:700; cursor:pointer}
+  .tabs button.on{background:var(--gold); color:#111; border-color:var(--gold)}
+  label{display:block; margin-top:14px; font-size:14px; color:var(--mut); font-weight:600}
+  input{width:100%; margin-top:6px; padding:13px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card2); color:var(--txt); font-family:inherit; font-size:16px}
+  input:focus{outline:none; border-color:var(--gold)}
+  .btn{width:100%; margin-top:16px; padding:14px; border:none; border-radius:12px; background:var(--gold); color:#111; font-family:inherit; font-size:16px; font-weight:900; cursor:pointer}
+  .btn:active{background:var(--gold2)}
+  .btn.ghost{background:transparent; border:1px solid var(--line); color:var(--mut)}
+  .msg{margin-top:12px; font-size:14px; min-height:20px; text-align:center}
+  .msg.err{color:var(--red)} .msg.ok{color:var(--green)}
+  .memberCard{margin-top:18px; border-radius:20px; padding:24px 20px; background:linear-gradient(135deg,#f0b429,#b97c06); color:#181100; position:relative; overflow:hidden}
+  .memberCard::after{content:""; position:absolute; inset:auto -40px -60px auto; width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,.15)}
+  .memberCard .shop{font-size:13px; font-weight:700; opacity:.8}
+  .memberCard .name{font-size:22px; font-weight:900; margin-top:6px}
+  .memberCard .phone{font-size:14px; direction:ltr; text-align:right; opacity:.85}
+  .memberCard .pts{margin-top:14px; font-size:40px; font-weight:900; line-height:1}
+  .memberCard .pts small{font-size:15px; font-weight:700}
+  h2.sec{font-size:18px; font-weight:900; margin-top:26px; display:flex; align-items:center; gap:8px}
+  h2.sec::before{content:""; width:6px; height:20px; border-radius:3px; background:var(--gold)}
+  .gift{display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-top:10px}
+  .gift .g-name{font-weight:700; font-size:15px}
+  .gift .g-cost{color:var(--gold); font-size:13px; font-weight:700; margin-top:2px}
+  .gift button{padding:9px 16px; border:none; border-radius:10px; background:var(--gold); color:#111; font-family:inherit; font-weight:800; font-size:13px; cursor:pointer; white-space:nowrap}
+  .gift button:disabled{background:var(--card2); color:var(--mut); cursor:default}
+  .tx{display:flex; justify-content:space-between; align-items:center; padding:12px 4px; border-bottom:1px solid var(--line); font-size:14px}
+  .tx:last-child{border-bottom:none}
+  .tx .t-label{font-weight:600}
+  .tx .t-date{color:var(--mut); font-size:12px; margin-top:2px}
+  .tx .t-pts{font-weight:900; color:var(--green); white-space:nowrap}
+  .tx .t-pts.neg{color:var(--red)}
+  .pill{display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700}
+  .pill.wait{background:#3a2f10; color:var(--gold)}
+  .pill.done{background:#0f3524; color:var(--green)}
+  .pill.no{background:#3a1616; color:var(--red)}
+  .empty{color:var(--mut); text-align:center; padding:22px 0; font-size:14px}
+  .note{color:var(--mut); font-size:12.5px; text-align:center; margin-top:24px; line-height:1.9}
+  footer{text-align:center; color:var(--mut); font-size:12px; padding:26px 0 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>محل الرضا</h1>
+  <p>برنامج هدايا الرضا — اجمع نقاط على كل معاملة واستبدلها بهدايا</p>
+</header>
+<div class="wrap">
+
+  <!-- تسجيل / دخول -->
+  <div id="authView">
+    <div class="tabs">
+      <button id="tabReg" class="on">تسجيل جديد</button>
+      <button id="tabLogin">عندي حساب</button>
+    </div>
+    <div class="card" id="regForm">
+      <label>الاسم<input id="regName" maxlength="60" placeholder="اكتب اسمك"></label>
+      <label>رقم الموبايل<input id="regPhone" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx" style="direction:ltr; text-align:right"></label>
+      <button class="btn" id="regBtn">سجّل وخد نقاط الترحيب</button>
+      <p class="msg" id="regMsg"></p>
+    </div>
+    <div class="card" id="loginForm" hidden>
+      <label>رقم الموبايل<input id="loginPhone" inputmode="tel" maxlength="14" placeholder="01xxxxxxxxx" style="direction:ltr; text-align:right"></label>
+      <button class="btn" id="loginBtn">دخول</button>
+      <p class="msg" id="loginMsg"></p>
+    </div>
+  </div>
+
+  <!-- كارت العضو -->
+  <div id="memberView" hidden>
+    <div class="memberCard">
+      <div class="shop">محل الرضا — كارت العضوية</div>
+      <div class="name" id="mName"></div>
+      <div class="phone" id="mPhone"></div>
+      <div class="pts"><span id="mPoints">0</span> <small>نقطة</small></div>
+    </div>
+    <button class="btn ghost" id="logoutBtn">خروج / حساب تاني</button>
+
+    <h2 class="sec">الهدايا المتاحة</h2>
+    <div id="giftsList"><p class="empty">جاري التحميل...</p></div>
+
+    <h2 class="sec">طلباتي</h2>
+    <div id="myRedeems"><p class="empty">لسه مفيش طلبات هدايا</p></div>
+
+    <h2 class="sec">سجل النقاط</h2>
+    <div class="card" id="txList"><p class="empty">لسه مفيش معاملات</p></div>
+  </div>
+
+  <p class="note">ورّي الكارت ده للحاج رضا في المحل عشان تتحسبلك نقاطك بعد كل معاملة.<br>الهدايا بتتسلم من المحل بعد ما الطلب يتقبل.</p>
+</div>
+<footer>محل الرضا لخدمات الدفع الإلكتروني والموبايلات</footer>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyA5zzaCX2YFpOQUXScaiK77R5vEvz45fHQ",
+  authDomain: "elreda-store.firebaseapp.com",
+  databaseURL: "https://elreda-store-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "elreda-store",
+  storageBucket: "elreda-store.firebasestorage.app",
+  messagingSenderId: "272456006887",
+  appId: "1:272456006887:web:51c0a79581b85546c1f642"
+};
+firebase.initializeApp(firebaseConfig);
+const rdb = firebase.database();
+const ROOT = 'alreda_loyalty';
+
+const $ = id => document.getElementById(id);
+const normPhone = p => {
+  let d = (p||'').replace(/\D/g,'');
+  if (d.startsWith('0020')) d = d.slice(2);
+  if (d.startsWith('0')) d = '2' + d;
+  if (!d.startsWith('20')) d = '20' + d;
+  return d;
+};
+const fmtDate = ts => new Date(ts).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+let settings = {welcomeBonus:20, egpPerPoint:10};
+let me = null;
+
+rdb.ref(ROOT+'/settings').on('value', s => { const v=s.val(); if(v) settings = Object.assign(settings, v); });
+
+// Tabs
+$('tabReg').onclick = () => { $('tabReg').classList.add('on'); $('tabLogin').classList.remove('on'); $('regForm').hidden=false; $('loginForm').hidden=true; };
+$('tabLogin').onclick = () => { $('tabLogin').classList.add('on'); $('tabReg').classList.remove('on'); $('loginForm').hidden=false; $('regForm').hidden=true; };
+
+function showMember(phoneKey, data){
+  me = {key: phoneKey, ...data};
+  localStorage.setItem('alredaLoyaltyPhone', phoneKey);
+  $('authView').hidden = true; $('memberView').hidden = false;
+  $('mName').textContent = data.name;
+  $('mPhone').textContent = '+' + phoneKey;
+  $('mPoints').textContent = data.points || 0;
+  loadGifts(); loadMyRedeems(); loadMyTx();
+}
+$('logoutBtn').onclick = () => { localStorage.removeItem('alredaLoyaltyPhone'); me=null; location.reload(); };
+
+// Register
+$('regBtn').onclick = async () => {
+  const name = $('regName').value.trim();
+  const key = normPhone($('regPhone').value);
+  const msg = $('regMsg'); msg.className='msg'; msg.textContent='';
+  if (name.length < 2){ msg.classList.add('err'); msg.textContent='اكتب اسمك الأول'; return; }
+  if (!/^20(10|11|12|15)\d{8}$/.test(key)){ msg.classList.add('err'); msg.textContent='رقم الموبايل مش مظبوط'; return; }
+  $('regBtn').disabled = true;
+  try{
+    const ref = rdb.ref(ROOT+'/customers/'+key);
+    const snap = await ref.get();
+    if (snap.exists()){ msg.classList.add('err'); msg.textContent='الرقم ده مسجل قبل كده — ادخل من "عندي حساب"'; $('regBtn').disabled=false; return; }
+    const bonus = settings.welcomeBonus || 0;
+    await ref.set({name, phone:key, points: bonus, createdAt: Date.now()});
+    if (bonus > 0){
+      await rdb.ref(ROOT+'/txs').push({phone:key, name, label:'هدية التسجيل', points: bonus, ts: Date.now()});
+    }
+    showMember(key, {name, phone:key, points: bonus});
+  }catch(e){ msg.classList.add('err'); msg.textContent='حصلت مشكلة، جرب تاني'; $('regBtn').disabled=false; }
+};
+
+// Login
+$('loginBtn').onclick = async () => {
+  const key = normPhone($('loginPhone').value);
+  const msg = $('loginMsg'); msg.className='msg'; msg.textContent='';
+  if (!/^20(10|11|12|15)\d{8}$/.test(key)){ msg.classList.add('err'); msg.textContent='رقم الموبايل مش مظبوط'; return; }
+  const snap = await rdb.ref(ROOT+'/customers/'+key).get();
+  if (!snap.exists()){ msg.classList.add('err'); msg.textContent='الرقم ده مش مسجل — سجّل الأول'; return; }
+  showMember(key, snap.val());
+};
+
+// Gifts
+function loadGifts(){
+  rdb.ref(ROOT+'/gifts').on('value', s => {
+    const box = $('giftsList'); box.innerHTML='';
+    const v = s.val();
+    if (!v){ box.innerHTML='<p class="empty">الهدايا جاية قريب</p>'; return; }
+    Object.entries(v).filter(([,g])=>g.active).forEach(([id,g]) => {
+      const div = document.createElement('div'); div.className='gift';
+      const can = (me.points||0) >= g.cost;
+      div.innerHTML = `<div><div class="g-name"></div><div class="g-cost">${g.cost} نقطة</div></div>`;
+      div.querySelector('.g-name').textContent = g.name;
+      const btn = document.createElement('button');
+      btn.textContent = can ? 'اطلب الهدية' : 'نقاطك مش كفاية';
+      btn.disabled = !can;
+      btn.onclick = () => requestGift(id, g);
+      div.appendChild(btn);
+      box.appendChild(div);
+    });
+    if (!box.children.length) box.innerHTML='<p class="empty">مفيش هدايا متاحة دلوقتي</p>';
+  });
+}
+async function requestGift(id, g){
+  if (!confirm(`تطلب "${g.name}" مقابل ${g.cost} نقطة؟`)) return;
+  const ptsRef = rdb.ref(ROOT+'/customers/'+me.key+'/points');
+  const res = await ptsRef.transaction(cur => {
+    cur = cur || 0;
+    if (cur < g.cost) return; // abort
+    return cur - g.cost;
+  });
+  if (!res.committed){ alert('نقاطك مش كفاية'); return; }
+  me.points = (me.points||0) - g.cost; $('mPoints').textContent = me.points;
+  await rdb.ref(ROOT+'/redeems').push({phone: me.key, name: me.name, giftId: id, giftName: g.name, cost: g.cost, ts: Date.now(), status:'pending'});
+}
+
+// My redeems
+function loadMyRedeems(){
+  rdb.ref(ROOT+'/redeems').orderByChild('phone').equalTo(me.key).on('value', s => {
+    const box = $('myRedeems'); box.innerHTML='';
+    const v = s.val();
+    if (!v){ box.innerHTML='<p class="empty">لسه مفيش طلبات هدايا</p>'; return; }
+    Object.values(v).sort((a,b)=>b.ts-a.ts).slice(0,10).forEach(r => {
+      const div = document.createElement('div'); div.className='tx';
+      const pill = r.status==='pending' ? '<span class="pill wait">مستني التسليم</span>' : r.status==='delivered' ? '<span class="pill done">اتسلمت</span>' : '<span class="pill no">مرفوض والنقاط رجعت</span>';
+      div.innerHTML = `<div><div class="t-label"></div><div class="t-date">${fmtDate(r.ts)} · ${r.cost} نقطة</div></div>${pill}`;
+      div.querySelector('.t-label').textContent = r.giftName;
+      box.appendChild(div);
+    });
+  });
+}
+
+// My transactions
+function loadMyTx(){
+  rdb.ref(ROOT+'/txs').orderByChild('phone').equalTo(me.key).on('value', s => {
+    const box = $('txList'); box.innerHTML='';
+    const v = s.val();
+    if (!v){ box.innerHTML='<p class="empty">لسه مفيش معاملات</p>'; return; }
+    Object.values(v).sort((a,b)=>b.ts-a.ts).slice(0,30).forEach(t => {
+      const div = document.createElement('div'); div.className='tx';
+      const amt = t.amount ? ` · ${t.amount} جنيه` : '';
+      div.innerHTML = `<div><div class="t-label"></div><div class="t-date">${fmtDate(t.ts)}${amt}</div></div><div class="t-pts ${t.points<0?'neg':''}">${t.points>0?'+':''}${t.points}</div>`;
+      div.querySelector('.t-label').textContent = t.label || 'معاملة';
+      box.appendChild(div);
+    });
+  });
+}
+
+// Auto-login
+(function(){
+  const saved = localStorage.getItem('alredaLoyaltyPhone');
+  if (saved){
+    rdb.ref(ROOT+'/customers/'+saved).get().then(s => { if (s.exists()) showMember(saved, s.val()); });
+  }
+})();
+</script>
+</body>
+</html>
