@@ -93,6 +93,7 @@ const normPhone = p => {
 let settings = {welcomeBonus:20, welcomeGiftEgp:5};
 rdb.ref(ROOT+'/settings').on('value', s => { const v=s.val(); if(v) settings = Object.assign(settings, v); });
 
+function start(){
 $('goBtn').onclick = async () => {
   const name = $('name').value.trim();
   const key = normPhone($('phone').value);
@@ -132,6 +133,16 @@ $('goBtn').onclick = async () => {
     : 'حسابك اتعمل' + (settings.welcomeBonus ? ' وخدت ' + settings.welcomeBonus + ' نقطة هدية' : '') + ((settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp) > 0 ? '، ومعاك هدية خصم ' + (settings.welcomeGiftEgp == null ? 5 : settings.welcomeGiftEgp) + ' جنيه على أول تحويلة' : '') + '. لو واتساب مافتحش لوحده، دوس الزرار تحت عشان تبعت بياناتك للمحل.';
   window.open(wa, '_blank');
 };
+}
+
+rdb.ref(ROOT+'/settings/paused').get().then(s => {
+  if (s.val() === true){ showPaused(); return; }
+  start();
+}).catch(showPaused);
+function showPaused(){
+  $('formCard').innerHTML = '<p style="text-align:center; line-height:2; padding:14px 4px; color:var(--mut)">التسجيل في برنامج هدايا الرضا واقف مؤقتا — اسأل في المحل.</p>';
+  $('stepsCard').hidden = true;
+}
 </script>
 </body>
 </html>
